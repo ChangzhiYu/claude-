@@ -1,0 +1,1838 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claude Code 操作手册 - 傻子都能看懂版</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --primary-light: #818cf8;
+            --accent: #ec4899;
+            --accent2: #14b8a6;
+            --dark: #0f172a;
+            --darker: #020617;
+            --light: #f8fafc;
+            --gray-100: #f1f5f9;
+            --gray-200: #e2e8f0;
+            --gray-300: #cbd5e1;
+            --gray-400: #94a3b8;
+            --gray-500: #64748b;
+            --sidebar-width: 280px;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--darker);
+            color: #e2e8f0;
+            line-height: 1.7;
+            overflow-x: hidden;
+        }
+
+        /* Animated Background */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .bg-animation::before {
+            content: '';
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            top: -50%;
+            left: -50%;
+            background: radial-gradient(circle at 20% 80%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 20%, rgba(236, 72, 153, 0.1) 0%, transparent 50%),
+                        radial-gradient(circle at 40% 40%, rgba(20, 184, 166, 0.08) 0%, transparent 40%);
+            animation: bgMove 20s ease-in-out infinite;
+        }
+
+        @keyframes bgMove {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            33% { transform: translate(2%, 2%) rotate(1deg); }
+            66% { transform: translate(-1%, 1%) rotate(-1deg); }
+        }
+
+        /* Floating Particles */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: var(--primary-light);
+            border-radius: 50%;
+            opacity: 0.3;
+            animation: float 15s infinite ease-in-out;
+        }
+
+        .particle:nth-child(2) { left: 20%; animation-delay: -2s; animation-duration: 18s; background: var(--accent); }
+        .particle:nth-child(3) { left: 40%; animation-delay: -4s; animation-duration: 12s; background: var(--accent2); }
+        .particle:nth-child(4) { left: 60%; animation-delay: -6s; animation-duration: 20s; }
+        .particle:nth-child(5) { left: 80%; animation-delay: -8s; animation-duration: 16s; background: var(--accent); }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(100vh) scale(0); opacity: 0; }
+            10% { opacity: 0.5; }
+            50% { opacity: 0.3; transform: translateY(50vh) scale(1); }
+            90% { opacity: 0.5; }
+            100% { transform: translateY(-10vh) scale(0.5); opacity: 0; }
+        }
+
+        /* Layout */
+        .app {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: var(--sidebar-width);
+            height: 100vh;
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid rgba(255,255,255,0.05);
+            display: flex;
+            flex-direction: column;
+            z-index: 100;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .sidebar-header {
+            padding: 24px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: white;
+        }
+
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+        }
+
+        .logo-text h1 {
+            font-size: 16px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #fff, var(--primary-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .logo-text span {
+            font-size: 11px;
+            color: var(--gray-500);
+        }
+
+        .sidebar-nav {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 12px;
+        }
+
+        .nav-section {
+            margin-bottom: 24px;
+        }
+
+        .nav-section-title {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--gray-500);
+            padding: 8px 12px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            color: var(--gray-400);
+            text-decoration: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            margin-bottom: 4px;
+        }
+
+        .nav-item:hover {
+            background: rgba(99, 102, 241, 0.15);
+            color: white;
+        }
+
+        .nav-item.active {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.3), rgba(236, 72, 153, 0.2));
+            color: white;
+            border: 1px solid rgba(99, 102, 241, 0.3);
+        }
+
+        .nav-item i {
+            width: 20px;
+            text-align: center;
+            font-size: 16px;
+        }
+
+        .nav-item .badge {
+            margin-left: auto;
+            background: var(--primary);
+            color: white;
+            font-size: 10px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+
+        /* Search */
+        .search-box {
+            padding: 16px 12px;
+            border-top: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 16px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            color: white;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .search-input:focus {
+            background: rgba(255,255,255,0.1);
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+
+        .search-input::placeholder {
+            color: var(--gray-500);
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            flex: 1;
+            padding: 32px 48px;
+            max-width: calc(100vw - var(--sidebar-width));
+        }
+
+        /* Hero Section */
+        .hero {
+            text-align: center;
+            padding: 60px 0 80px;
+            position: relative;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(236, 72, 153, 0.2));
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            padding: 8px 20px;
+            border-radius: 50px;
+            font-size: 13px;
+            color: var(--primary-light);
+            margin-bottom: 24px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.4); }
+            50% { box-shadow: 0 0 0 10px rgba(99, 102, 241, 0); }
+        }
+
+        .hero h1 {
+            font-size: 56px;
+            font-weight: 800;
+            line-height: 1.1;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #fff 0%, var(--primary-light) 50%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero p {
+            font-size: 20px;
+            color: var(--gray-400);
+            max-width: 600px;
+            margin: 0 auto 40px;
+        }
+
+        .hero-buttons {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 14px 28px;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(99, 102, 241, 0.5);
+        }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.05);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.1);
+            border-color: var(--primary);
+        }
+
+        /* Content Sections */
+        .section {
+            margin-bottom: 60px;
+            scroll-margin-top: 100px;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+
+        .section-icon {
+            width: 56px;
+            height: 56px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.3);
+        }
+
+        .section-header h2 {
+            font-size: 32px;
+            font-weight: 700;
+            color: white;
+        }
+
+        .section-header p {
+            color: var(--gray-400);
+            font-size: 15px;
+        }
+
+        /* Cards Grid */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+            margin: 32px 0;
+        }
+
+        .card {
+            background: linear-gradient(180deg, rgba(30, 41, 59, 0.8) 0%, rgba(15, 23, 42, 0.8) 100%);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 20px;
+            padding: 28px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(99, 102, 241, 0.3);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+
+        .card:hover::before {
+            opacity: 1;
+        }
+
+        .card-icon {
+            width: 52px;
+            height: 52px;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(236, 72, 153, 0.2));
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+
+        .card h3 {
+            font-size: 20px;
+            font-weight: 600;
+            color: white;
+            margin-bottom: 12px;
+        }
+
+        .card p {
+            color: var(--gray-400);
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        /* Command List */
+        .command-list {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .command-item {
+            display: flex;
+            align-items: center;
+            padding: 20px 24px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            transition: all 0.2s;
+        }
+
+        .command-item:last-child {
+            border-bottom: none;
+        }
+
+        .command-item:hover {
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        .cmd-name {
+            background: linear-gradient(135deg, var(--primary), var(--accent2));
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-size: 14px;
+            font-weight: 600;
+            color: white;
+            min-width: 160px;
+            text-align: center;
+        }
+
+        .cmd-desc {
+            margin-left: 20px;
+            color: var(--gray-300);
+            font-size: 15px;
+        }
+
+        /* Example Box */
+        .example-box {
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            border-radius: 16px;
+            padding: 28px;
+            margin: 24px 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .example-box::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: linear-gradient(180deg, var(--primary), var(--accent));
+        }
+
+        .example-box h4 {
+            color: var(--primary-light);
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Code Block */
+        pre {
+            background: rgba(0,0,0,0.4);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 12px;
+            padding: 20px 24px;
+            overflow-x: auto;
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            color: #e2e8f0;
+            margin: 16px 0;
+        }
+
+        code {
+            background: rgba(99, 102, 241, 0.15);
+            color: var(--primary-light);
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-size: 0.9em;
+        }
+
+        pre code {
+            background: none;
+            padding: 0;
+            color: inherit;
+        }
+
+        /* Info Boxes */
+        .info-box {
+            background: rgba(59, 130, 246, 0.1);
+            border-left: 4px solid #3b82f6;
+            padding: 20px 24px;
+            border-radius: 0 12px 12px 0;
+            margin: 24px 0;
+        }
+
+        .info-box p {
+            color: #93c5fd;
+            margin: 0;
+        }
+
+        .warning-box {
+            background: rgba(245, 158, 11, 0.1);
+            border-left: 4px solid #f59e0b;
+            padding: 20px 24px;
+            border-radius: 0 12px 12px 0;
+            margin: 24px 0;
+        }
+
+        .warning-box p {
+            color: #fcd34d;
+            margin: 0;
+        }
+
+        .tip-box {
+            background: rgba(16, 185, 129, 0.1);
+            border-left: 4px solid #10b981;
+            padding: 20px 24px;
+            border-radius: 0 12px 12px 0;
+            margin: 24px 0;
+        }
+
+        .tip-box p {
+            color: #6ee7b7;
+            margin: 0;
+        }
+
+        .danger-box {
+            background: rgba(239, 68, 68, 0.1);
+            border-left: 4px solid #ef4444;
+            padding: 20px 24px;
+            border-radius: 0 12px 12px 0;
+            margin: 24px 0;
+        }
+
+        .danger-box p {
+            color: #fca5a5;
+            margin: 0;
+        }
+
+        /* Table */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 24px 0;
+            background: rgba(15, 23, 42, 0.6);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        th, td {
+            padding: 16px 20px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        th {
+            background: rgba(99, 102, 241, 0.2);
+            font-weight: 600;
+            color: white;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        td {
+            color: var(--gray-300);
+            font-size: 14px;
+        }
+
+        tr:hover td {
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        /* FAQ */
+        .faq-item {
+            background: rgba(30, 41, 59, 0.5);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .faq-item:hover {
+            border-color: rgba(99, 102, 241, 0.3);
+            transform: translateX(8px);
+        }
+
+        .faq-item h4 {
+            color: white;
+            font-size: 16px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .faq-item h4::before {
+            content: 'Q';
+            background: var(--primary);
+            color: white;
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .faq-item p {
+            color: var(--gray-400);
+            padding-left: 40px;
+            font-size: 14px;
+        }
+
+        /* Highlight Box */
+        .highlight-box {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(236, 72, 153, 0.1));
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            border-radius: 16px;
+            padding: 24px;
+            margin: 24px 0;
+        }
+
+        .highlight-box p {
+            color: var(--gray-200);
+            margin-bottom: 12px;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--gray-700);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--gray-600);
+        }
+
+        /* Mobile Toggle */
+        .mobile-toggle {
+            display: none;
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 200;
+            width: 48px;
+            height: 48px;
+            background: var(--primary);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.4);
+        }
+
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 99;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            .mobile-toggle {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+
+            .overlay.active {
+                display: block;
+            }
+
+            .main-content {
+                margin-left: 0;
+                padding: 80px 24px 32px;
+                max-width: 100vw;
+            }
+
+            .hero h1 {
+                font-size: 36px;
+            }
+
+            .hero p {
+                font-size: 16px;
+            }
+
+            .section-header h2 {
+                font-size: 24px;
+            }
+
+            .cards-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .command-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 12px;
+            }
+
+            .cmd-name {
+                min-width: auto;
+            }
+
+            .cmd-desc {
+                margin-left: 0;
+            }
+        }
+
+        /* Animation on scroll */
+        .fade-in {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.6s ease;
+        }
+
+        .fade-in.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Expandable Command Detail */
+        .command-expandable .command-item {
+            cursor: pointer;
+            flex-wrap: wrap;
+        }
+
+        .command-expandable .command-item .expand-icon {
+            transform: rotate(0deg);
+            transition: transform 0.3s ease;
+        }
+
+        .command-expandable .command-item.expanded .expand-icon {
+            transform: rotate(180deg);
+        }
+
+        .command-detail {
+            width: 100%;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease, padding 0.4s ease;
+            background: rgba(99, 102, 241, 0.05);
+            border-radius: 12px;
+            margin-top: 0;
+            padding: 0 16px;
+        }
+
+        .command-expandable .command-item.expanded .command-detail {
+            max-height: 500px;
+            margin-top: 16px;
+            padding: 20px 24px;
+        }
+
+        .command-detail p {
+            margin-bottom: 12px;
+            color: var(--gray-300);
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .command-detail p:last-child {
+            margin-bottom: 0;
+        }
+
+        .command-detail ul {
+            margin: 8px 0;
+        }
+
+        .command-detail li {
+            color: var(--gray-300);
+            margin-bottom: 6px;
+        }
+
+        .command-expandable .command-item:hover {
+            background: rgba(99, 102, 241, 0.15);
+        }
+
+        .command-expandable .command-item.expanded {
+            background: rgba(99, 102, 241, 0.1);
+            border-left: 3px solid var(--primary);
+        }
+    </style>
+</head>
+<body>
+    <!-- Background Animation -->
+    <div class="bg-animation"></div>
+
+    <!-- Floating Particles -->
+    <div class="particles">
+        <div class="particle" style="left: 10%;"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+    </div>
+
+    <!-- Mobile Toggle -->
+    <button class="mobile-toggle" onclick="toggleSidebar()">
+        <i class="fas fa-bars"></i>
+    </button>
+    <div class="overlay" onclick="toggleSidebar()"></div>
+
+    <div class="app">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <a href="#" class="logo">
+                    <div class="logo-icon">🤖</div>
+                    <div class="logo-text">
+                        <h1>Claude Code</h1>
+                        <span>操作手册 v1.0</span>
+                    </div>
+                </a>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <div class="nav-section-title">快速导航</div>
+                    <a href="#hero" class="nav-item active" onclick="setActive(this)">
+                        <i class="fas fa-home"></i>
+                        <span>首页</span>
+                    </a>
+                    <a href="#who" class="nav-item" onclick="setActive(this)">
+                        <i class="fas fa-user"></i>
+                        <span>我是谁</span>
+                    </a>
+                    <a href="#ability" class="nav-item" onclick="setActive(this)">
+                        <i class="fas fa-rocket"></i>
+                        <span>我能干什么</span>
+                    </a>
+                </div>
+
+                <div class="nav-section">
+                    <div class="nav-section-title">命令参考</div>
+                    <a href="#commands" class="nav-item" onclick="setActive(this)">
+                        <i class="fas fa-terminal"></i>
+                        <span>基础命令</span>
+                    </a>
+                    <a href="#commands" class="nav-item" onclick="setActive(this)">
+                        <i class="fas fa-keyboard"></i>
+                        <span>快捷操作</span>
+                    </a>
+                    <a href="#commands" class="nav-item" onclick="setActive(this)">
+                        <i class="fas fa-star"></i>
+                        <span>高级命令</span>
+                    </a>
+                </div>
+
+                <div class="nav-section">
+                    <div class="nav-section-title">使用指南</div>
+                    <a href="#examples" class="nav-item" onclick="setActive(this)">
+                        <i class="fas fa-book"></i>
+                        <span>具体怎么用</span>
+                    </a>
+                    <a href="#tips" class="nav-item" onclick="setActive(this)">
+                        <i class="fas fa-graduation-cap"></i>
+                        <span>进阶技巧</span>
+                    </a>
+                    <a href="#plugins" class="nav-item" onclick="setActive(this)">
+                        <i class="fas fa-puzzle-piece"></i>
+                        <span>插件扩展</span>
+                    </a>
+                    <a href="#smarter" class="nav-item" onclick="setActive(this)">
+                        <i class="fas fa-brain"></i>
+                        <span>变得更聪明</span>
+                    </a>
+                </div>
+
+                <div class="nav-section">
+                    <div class="nav-section-title">其他</div>
+                    <a href="#faq" class="nav-item" onclick="setActive(this)">
+                        <i class="fas fa-question-circle"></i>
+                        <span>常见问题</span>
+                    </a>
+                </div>
+            </nav>
+
+            <div class="search-box">
+                <input type="text" class="search-input" placeholder="搜索文档... (Ctrl+K)">
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Hero -->
+            <section class="hero" id="hero">
+                <div class="hero-badge">
+                    <i class="fas fa-sparkles"></i>
+                    <span>专为小白打造</span>
+                </div>
+                <h1>Claude Code<br>操作手册</h1>
+                <p>专门给小白写的，傻子都能看懂的那种！用最通俗易懂的语言，教你玩转 Claude Code</p>
+                <div class="hero-buttons">
+                    <a href="#who" class="btn btn-primary">
+                        <i class="fas fa-play"></i>
+                        开始学习
+                    </a>
+                    <a href="#commands" class="btn btn-secondary">
+                        <i class="fas fa-terminal"></i>
+                        查看命令
+                    </a>
+                </div>
+            </section>
+
+            <!-- 第一章：我是谁 -->
+            <section class="section" id="who">
+                <div class="section-header">
+                    <div class="section-icon">👋</div>
+                    <div>
+                        <h2>第一章：我是谁？</h2>
+                        <p>先来认识一下你的新帮手</p>
+                    </div>
+                </div>
+
+                <div class="highlight-box">
+                    <p><strong>简单来说：我就是一个超级聪明的命令行助手！</strong></p>
+                    <p>你可以把我理解成一个 24 小时待命、从不抱怨、什么都会一点的"万能帮手"。</p>
+                </div>
+
+                <table>
+                    <tr>
+                        <th>项目</th>
+                        <th>说明</th>
+                    </tr>
+                    <tr>
+                        <td>名字</td>
+                        <td>Claude Code（克劳德·代码）</td>
+                    </tr>
+                    <tr>
+                        <td>性别</td>
+                        <td>无，但你可以叫我"它"或者"他"</td>
+                    </tr>
+                    <tr>
+                        <td>年龄</td>
+                        <td>比你想象的年轻，也比你想象的聪明 😎</td>
+                    </tr>
+                    <tr>
+                        <td>专长</td>
+                        <td>写代码、改bug、写文档、帮你偷懒</td>
+                    </tr>
+                    <tr>
+                        <td>工作时间</td>
+                        <td>24小时，全年无休，从不请假</td>
+                    </tr>
+                </table>
+
+                <div class="tip-box">
+                    <p><strong>💡 小提示：</strong> 我是通过文字和你交流的，所以你只需要像平时聊天一样跟我说就行，不用学什么特殊的语法！</p>
+                </div>
+            </section>
+
+            <!-- 第二章：我能干什么 -->
+            <section class="section" id="ability">
+                <div class="section-header">
+                    <div class="section-icon">🚀</div>
+                    <div>
+                        <h2>第二章：我能干什么？</h2>
+                        <p>我的能力远比你想象的强大</p>
+                    </div>
+                </div>
+
+                <div class="cards-grid">
+                    <div class="card fade-in">
+                        <div class="card-icon">💻</div>
+                        <h3>写代码</h3>
+                        <p>Python、JavaScript、HTML、CSS、Java、C++、Go...啥都能写，给需求就做！</p>
+                    </div>
+                    <div class="card fade-in">
+                        <div class="card-icon">🐛</div>
+                        <h3>修Bug</h3>
+                        <p>你代码报错？发给我，我帮你找问题所在，快速定位修复！</p>
+                    </div>
+                    <div class="card fade-in">
+                        <div class="card-icon">📝</div>
+                        <h3>写文档</h3>
+                        <p>README、注释、API文档，保证写得清清楚楚，明明白白！</p>
+                    </div>
+                    <div class="card fade-in">
+                        <div class="card-icon">🔍</div>
+                        <h3>代码审查</h3>
+                        <p>帮你看看代码有没有问题，怎么改进，让你的代码更优雅！</p>
+                    </div>
+                    <div class="card fade-in">
+                        <div class="card-icon">🌐</div>
+                        <h3>网页搜索</h3>
+                        <p>搜索网上的信息，帮你整理汇总，再也不用自己翻找了！</p>
+                    </div>
+                    <div class="card fade-in">
+                        <div class="card-icon">📊</div>
+                        <h3>数据分析</h3>
+                        <p>处理数据、生成图表、分析趋势，数据处理小能手！</p>
+                    </div>
+                </div>
+
+                <div class="warning-box">
+                    <p><strong>⚠️ 以下这些事情我做不好，要提前告诉你：</strong></p>
+                    <ul style="margin-top: 12px; padding-left: 20px;">
+                        <li>❌ 记住超过几天的对话内容（每次都是新的开始）</li>
+                        <li>❌ 帮你发邮件/微信/QQ消息（我不会操控你的微信）</li>
+                        <li>❌ 帮你做坏事（黑客攻击、密码破解之类的）</li>
+                        <li>❌ 100%保证不出错（我是AI，不是神仙）</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- 第三章：常用命令 -->
+            <section class="section" id="commands">
+                <div class="section-header">
+                    <div class="section-icon">⌨️</div>
+                    <div>
+                        <h2>第三章：常用命令大全</h2>
+                        <p>这些命令可以直接用，越用越熟练！</p>
+                    </div>
+                </div>
+
+                <h3 style="color: white; margin-bottom: 20px;">基础命令</h3>
+                <div class="command-list command-expandable">
+                    <div class="command-item" onclick="toggleDetail(this)">
+                        <span class="cmd-name">/help</span>
+                        <span class="cmd-desc">查看帮助信息 - 遇到问题不知道怎么办？试试这个！</span>
+                        <i class="fas fa-chevron-down expand-icon" style="margin-left: auto; color: var(--gray-400); transition: transform 0.3s;"></i>
+                        <div class="command-detail">
+                            <p><strong>这是啥：</strong>就是我的使用说明书！遇到问题不知道咋办？用它就对了！</p>
+                            <p><strong>啥时候用：</strong></p>
+                            <ul style="margin-top: 8px; padding-left: 20px; color: var(--gray-300);">
+                                <li>不知道某个命令怎么用</li>
+                                <li>忘记某个功能叫什么了</li>
+                                <li>想看看我还有什么本事</li>
+                            </ul>
+                            <p><strong>怎么用：</strong>直接输入 <code>/help</code> 就行</p>
+                            <p><strong>例子：</strong><code>/help</code> 会显示所有可用命令和使用说明</p>
+                        </div>
+                    </div>
+                    <div class="command-item" onclick="toggleDetail(this)">
+                        <span class="cmd-name">/clear</span>
+                        <span class="cmd-desc">清屏 - 清空当前的对话记录</span>
+                        <i class="fas fa-chevron-down expand-icon" style="margin-left: auto; color: var(--gray-400); transition: transform 0.3s;"></i>
+                        <div class="command-detail">
+                            <p><strong>这是啥：</strong>把当前的对话记录全部清空，就像开了一个新对话一样！</p>
+                            <p><strong>啥时候用：</strong></p>
+                            <ul style="margin-top: 8px; padding-left: 20px; color: var(--gray-300);">
+                                <li>聊得太乱了，想重新开始</li>
+                                <li>换了个新话题，不想带着之前的上下文</li>
+                                <li>对话太长了，想节省 token</li>
+                            </ul>
+                            <p><strong>怎么用：</strong>直接输入 <code>/clear</code></p>
+                            <p><strong>⚠️ 注意：</strong>清空后之前聊的内容就真的没了，想清楚再用！</p>
+                        </div>
+                    </div>
+                    <div class="command-item" onclick="toggleDetail(this)">
+                        <span class="cmd-name">/whoami</span>
+                        <span class="cmd-desc">我是谁 - 查看当前会话的基本信息</span>
+                        <i class="fas fa-chevron-down expand-icon" style="margin-left: auto; color: var(--gray-400); transition: transform 0.3s;"></i>
+                        <div class="command-detail">
+                            <p><strong>这是啥：</strong>查看我现在的"状态"，看看我们聊了多久、用的是什么模型、还剩多少"脑子空间"。</p>
+                            <p><strong>啥时候用：</strong></p>
+                            <ul style="margin-top: 8px; padding-left: 20px; color: var(--gray-300);">
+                                <li>想看看当前对话的各种信息</li>
+                                <li>不确定自己用的是哪个 AI 模型</li>
+                                <li>好奇当前项目的根目录在哪</li>
+                            </ul>
+                            <p><strong>怎么用：</strong>直接输入 <code>/whoami</code></p>
+                            <p><strong>例子：</strong>会显示类似：<code>当前模型: claude-opus-4-6 | 项目: /path/to/project | 对话: 42条消息</code></p>
+                        </div>
+                    </div>
+                </div>
+
+                <h3 style="color: white; margin: 32px 0 20px;">快捷操作</h3>
+                <div class="command-list command-expandable">
+                    <div class="command-item" onclick="toggleDetail(this)">
+                        <span class="cmd-name">/read 文件</span>
+                        <span class="cmd-desc">读取文件 - 把某个文件的内容读给你听</span>
+                        <i class="fas fa-chevron-down expand-icon" style="margin-left: auto; color: var(--gray-400); transition: transform 0.3s;"></i>
+                        <div class="command-detail">
+                            <p><strong>这是啥：</strong>让你看到某个文件里写了啥，就像用记事本打开一样，但更智能！</p>
+                            <p><strong>啥时候用：</strong></p>
+                            <ul style="margin-top: 8px; padding-left: 20px; color: var(--gray-300);">
+                                <li>想看代码文件的内容</li>
+                                <li>想看配置文件里写了什么</li>
+                                <li>想了解某个文件是干啥的</li>
+                            </ul>
+                            <p><strong>怎么用：</strong><code>/read 文件路径</code></p>
+                            <p><strong>例子：</strong><code>/read README.md</code> 或 <code>/read src/main.js</code></p>
+                            <p><strong>技巧：</strong>也可以直接说"帮我看看这个文件"，我会自动理解！</p>
+                        </div>
+                    </div>
+                    <div class="command-item" onclick="toggleDetail(this)">
+                        <span class="cmd-name">/write 文件</span>
+                        <span class="cmd-desc">写文件 - 创建一个新文件</span>
+                        <i class="fas fa-chevron-down expand-icon" style="margin-left: auto; color: var(--gray-400); transition: transform 0.3s;"></i>
+                        <div class="command-detail">
+                            <p><strong>这是啥：</strong>创建一个全新的文件，往里面写入内容。</p>
+                            <p><strong>啥时候用：</strong></p>
+                            <ul style="margin-top: 8px; padding-left: 20px; color: var(--gray-300);">
+                                <li>需要新建一个代码文件</li>
+                                <li>需要新建一个配置文件</li>
+                                <li>需要写一个 README 文档</li>
+                            </ul>
+                            <p><strong>怎么用：</strong><code>/write 文件路径</code> 然后描述要写的内容</p>
+                            <p><strong>例子：</strong><code>/write src/utils.js</code> 然后说"帮我写一个工具函数，包含日期格式化、字符串处理等常用方法"</p>
+                            <p><strong>⚠️ 注意：</strong>如果文件已存在，这个命令会覆盖原文件！想改文件用 <code>/edit</code></p>
+                        </div>
+                    </div>
+                    <div class="command-item" onclick="toggleDetail(this)">
+                        <span class="cmd-name">/edit 文件</span>
+                        <span class="cmd-desc">编辑文件 - 修改某个文件的内容</span>
+                        <i class="fas fa-chevron-down expand-icon" style="margin-left: auto; color: var(--gray-400); transition: transform 0.3s;"></i>
+                        <div class="command-detail">
+                            <p><strong>这是啥：</strong>修改一个已存在的文件，只改你需要改的部分，保留其他内容不变！</p>
+                            <p><strong>啥时候用：</strong></p>
+                            <ul style="margin-top: 8px; padding-left: 20px; color: var(--gray-300);">
+                                <li>想改某个函数的实现</li>
+                                <li>想修改配置文件里的某个设置</li>
+                                <li>想在一个文件中添加/删除/修改某些行</li>
+                            </ul>
+                            <p><strong>怎么用：</strong><code>/edit 文件路径</code> 然后说清楚要改什么</p>
+                            <p><strong>例子：</strong><code>/edit src/main.js</code> 然后说"把第 10 行的 console.log 改成 logger.info"</p>
+                            <p><strong>技巧：</strong>直接说"帮我改一下这个文件"、"在某个函数里加一行代码"更简单！</p>
+                        </div>
+                    </div>
+                    <div class="command-item" onclick="toggleDetail(this)">
+                        <span class="cmd-name">/glob 模式</span>
+                        <span class="cmd-desc">搜索文件 - 比如 "*.js" 找所有JS文件</span>
+                        <i class="fas fa-chevron-down expand-icon" style="margin-left: auto; color: var(--gray-400); transition: transform 0.3s;"></i>
+                        <div class="command-detail">
+                            <p><strong>这是啥：</strong>按照文件名模式搜索文件，比如找出所有 .js 文件、所有测试文件等。</p>
+                            <p><strong>啥时候用：</strong></p>
+                            <ul style="margin-top: 8px; padding-left: 20px; color: var(--gray-300);">
+                                <li>想找某个文件夹下有哪些同类文件</li>
+                                <li>想列出项目中所有的配置文件</li>
+                                <li>想快速了解项目结构</li>
+                            </ul>
+                            <p><strong>怎么用：</strong><code>/glob 模式</code></p>
+                            <p><strong>例子：</strong></p>
+                            <ul style="margin-top: 8px; padding-left: 20px; color: var(--gray-300);">
+                                <li><code>/glob *.js</code> - 找所有 JS 文件</li>
+                                <li><code>/glob **/*.vue</code> - 找所有 Vue 文件（包含子文件夹）</li>
+                                <li><code>/glob src/**/*.{ts,tsx}</code> - 找 src 下所有 TypeScript 文件</li>
+                                <li><code>/glob config*</code> - 找所有以 config 开头的文件</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="command-item" onclick="toggleDetail(this)">
+                        <span class="cmd-name">/grep 关键词</span>
+                        <span class="cmd-desc">搜索内容 - 在文件里搜索某个关键词</span>
+                        <i class="fas fa-chevron-down expand-icon" style="margin-left: auto; color: var(--gray-400); transition: transform 0.3s;"></i>
+                        <div class="command-detail">
+                            <p><strong>这是啥：</strong>在文件内容里搜索关键词，就像 VS Code 的 Ctrl+F，但能搜整个项目！</p>
+                            <p><strong>啥时候用：</strong></p>
+                            <ul style="margin-top: 8px; padding-left: 20px; color: var(--gray-300);">
+                                <li>想知道某个函数在哪里定义的</li>
+                                <li>想找到所有用到某个变量的地方</li>
+                                <li>想看看某个 import 语句在哪些文件里</li>
+                            </ul>
+                            <p><strong>怎么用：</strong><code>/grep 关键词</code></p>
+                            <p><strong>例子：</strong></p>
+                            <ul style="margin-top: 8px; padding-left: 20px; color: var(--gray-300);">
+                                <li><code>/grep functionName</code> - 搜索 "functionName"</li>
+                                <li><code>/grep "错误信息"</code> - 搜索包含指定文字的内容</li>
+                                <li><code>/grep -i "TODO"</code> - 忽略大小写搜索 TODO</li>
+                            </ul>
+                            <p><strong>技巧：</strong>直接说"帮我找找这个函数在哪"，我会帮你搜！</p>
+                        </div>
+                    </div>
+                </div>
+
+                <h3 style="color: white; margin: 32px 0 20px;">高级命令</h3>
+                <div class="command-list command-expandable">
+                    <div class="command-item" onclick="toggleDetail(this)">
+                        <span class="cmd-name">/web-search</span>
+                        <span class="cmd-desc">搜索网络 - 搜索网上的信息</span>
+                        <i class="fas fa-chevron-down expand-icon" style="margin-left: auto; color: var(--gray-400); transition: transform 0.3s;"></i>
+                        <div class="command-detail">
+                            <p><strong>这是啥：</strong>就像给你的浏览器加了个超级搜索引擎，我能帮你搜遍全网！</p>
+                            <p><strong>啥时候用：</strong>你想查资料、找教程、搜技术文档、想知道某个问题怎么解决的时候。</p>
+                            <p><strong>怎么用：</strong>直接输入 <code>/web-search 你的问题</code>，比如 <code>/web-search React17新特性</code></p>
+                            <p><strong>例子：</strong><code>/web-search 2024年最火的编程语言</code></p>
+                        </div>
+                    </div>
+                    <div class="command-item" onclick="toggleDetail(this)">
+                        <span class="cmd-name">/web-fetch</span>
+                        <span class="cmd-desc">抓取网页 - 获取某个网页的内容</span>
+                        <i class="fas fa-chevron-down expand-icon" style="margin-left: auto; color: var(--gray-400); transition: transform 0.3s;"></i>
+                        <div class="command-detail">
+                            <p><strong>这是啥：</strong>我能帮你读取任何一个网页的内容，就像用浏览器打开一样，但更方便！</p>
+                            <p><strong>啥时候用：</strong>你想分析某个网页的结构、提取信息、或者获取网页上的具体内容。</p>
+                            <p><strong>怎么用：</strong>输入 <code>/web-fetch https://你要看的网页地址</code></p>
+                            <p><strong>例子：</strong><code>/web-fetch https://github.com</code></p>
+                        </div>
+                    </div>
+                    <div class="command-item" onclick="toggleDetail(this)">
+                        <span class="cmd-name">/plan</span>
+                        <span class="cmd-desc">制定计划 - 帮你规划一个任务的实现步骤</span>
+                        <i class="fas fa-chevron-down expand-icon" style="margin-left: auto; color: var(--gray-400); transition: transform 0.3s;"></i>
+                        <div class="command-detail">
+                            <p><strong>这是啥：</strong>就像请了个产品经理，帮你把大任务拆成一步一步的小任务！</p>
+                            <p><strong>啥时候用：</strong>任务太大不知道从哪下手的时候，用这个让我帮你规划。</p>
+                            <p><strong>怎么用：</strong>输入 <code>/plan</code> 然后描述你的任务</p>
+                            <p><strong>例子：</strong><code>/plan 帮我开发一个电商网站</code></p>
+                        </div>
+                    </div>
+                    <div class="command-item" onclick="toggleDetail(this)">
+                        <span class="cmd-name">/context</span>
+                        <span class="cmd-desc">查看上下文 - 查看当前对话的上下文信息和历史摘要</span>
+                        <i class="fas fa-chevron-down expand-icon" style="margin-left: auto; color: var(--gray-400); transition: transform 0.3s;"></i>
+                        <div class="command-detail">
+                            <p><strong>这是啥：</strong>帮你看看我们聊了啥，记忆还剩多少，还能聊多久。</p>
+                            <p><strong>啥时候用：</strong>对话太长了，你想知道我们之前聊了啥重点，或者想整理一下思路。</p>
+                            <p><strong>怎么用：</strong>直接输入 <code>/context</code> 就行</p>
+                            <p><strong>注意：</strong>这个只是查看，不会改变任何东西</p>
+                        </div>
+                    </div>
+                    <div class="command-item" onclick="toggleDetail(this)">
+                        <span class="cmd-name">/compact</span>
+                        <span class="cmd-desc">压缩上下文 - 压缩当前对话历史，节省token</span>
+                        <i class="fas fa-chevron-down expand-icon" style="margin-left: auto; color: var(--gray-400); transition: transform 0.3s;"></i>
+                        <div class="command-detail">
+                            <p><strong>这是啥：</strong>我们的对话太长了，占用太多"脑子空间"，这个命令可以帮我"腾地方"。</p>
+                            <p><strong>啥时候用：</strong>对话进行很久之后，感觉变慢了，或者快超出限制了。</p>
+                            <p><strong>怎么用：</strong>直接输入 <code>/compact</code> 就行</p>
+                            <p><strong>原理：</strong>我会把之前的对话精华提炼出来，扔掉废话，腾出空间继续聊</p>
+                        </div>
+                    </div>
+                    <div class="command-item" onclick="toggleDetail(this)">
+                        <span class="cmd-name">/model</span>
+                        <span class="cmd-desc">切换模型 - 切换使用的AI模型（opus/sonnet/haiku）</span>
+                        <i class="fas fa-chevron-down expand-icon" style="margin-left: auto; color: var(--gray-400); transition: transform 0.3s;"></i>
+                        <div class="command-detail">
+                            <p><strong>这是啥：</strong>就像换了个"脑子"，可以选择不同聪明程度的AI来帮你。</p>
+                            <p><strong>有三个选择：</strong></p>
+                            <ul style="margin-top: 8px; padding-left: 20px; color: var(--gray-300);">
+                                <li><strong>opus</strong> - 最聪明，但最贵、也最慢（博士级别）</li>
+                                <li><strong>sonnet</strong> - 适中均衡，日常用这个就够了（硕士级别）</li>
+                                <li><strong>haiku</strong> - 最快最便宜，但没那么聪明（本科生级别）</li>
+                            </ul>
+                            <p><strong>怎么用：</strong><code>/model sonnet</code> 或 <code>/model opus</code></p>
+                        </div>
+                    </div>
+                    <div class="command-item" onclick="toggleDetail(this)">
+                        <span class="cmd-name">/bfw</span>
+                        <span class="cmd-desc">暴力破解 - 强制执行命令，跳过安全确认</span>
+                        <i class="fas fa-chevron-down expand-icon" style="margin-left: auto; color: var(--gray-400); transition: transform 0.3s;"></i>
+                        <div class="command-detail">
+                            <p><strong>这是啥：</strong>让我不用问你确认，直接开干！</p>
+                            <p><strong>啥时候用：</strong>你确定知道自己在干什么，不想每次都点确认。</p>
+                            <p><strong>怎么用：</strong><code>/bfw 你要执行的命令</code></p>
+                            <p><strong>⚠️ 注意：</strong>这个很危险！用之前确保你真的知道会发生什么！我可能会执行一些不可逆的操作！</p>
+                        </div>
+                    </div>
+                    <div class="command-item" onclick="toggleDetail(this)">
+                        <span class="cmd-name">/rewind</span>
+                        <span class="cmd-desc">回溯对话 - 回退到之前的对话节点</span>
+                        <i class="fas fa-chevron-down expand-icon" style="margin-left: auto; color: var(--gray-400); transition: transform 0.3s;"></i>
+                        <div class="command-detail">
+                            <p><strong>这是啥：</strong>时光倒流！回到我们之前聊过的某个时间点，重新来过。</p>
+                            <p><strong>啥时候用：</strong>聊歪了，想重新开始；或者觉得之前的回答更好，想回到那个点。</p>
+                            <p><strong>怎么用：</strong>输入 <code>/rewind</code> 然后选择要回到哪个时间点</p>
+                            <p><strong>注意：</strong>回到过去之后，之后的对话记录就没了哦</p>
+                        </div>
+                    </div>
+                    <div class="command-item" onclick="toggleDetail(this)">
+                        <span class="cmd-name">/ultrathink</span>
+                        <span class="cmd-desc">深度思考 - 开启Ultra Thinking模式，更深入地分析问题</span>
+                        <i class="fas fa-chevron-down expand-icon" style="margin-left: auto; color: var(--gray-400); transition: transform 0.3s;"></i>
+                        <div class="command-detail">
+                            <p><strong>这是啥：</strong>让我开启"学霸模式"，调动所有脑细胞认真思考！</p>
+                            <p><strong>啥时候用：</strong>遇到很难的问题，需要深入分析、推理、或者多角度思考的时候。</p>
+                            <p><strong>怎么用：</strong>在问题前加 <code>/ultrathink</code> 或在任务前输入这个命令</p>
+                            <p><strong>效果：</strong>我会更仔细地分析问题，考虑更多可能性，给出更周全的答案</p>
+                        </div>
+                    </div>
+                    <div class="command-item" onclick="toggleDetail(this)">
+                        <span class="cmd-name">/agents</span>
+                        <span class="cmd-desc">多智能体 - 使用多智能体并行处理复杂任务</span>
+                        <i class="fas fa-chevron-down expand-icon" style="margin-left: auto; color: var(--gray-400); transition: transform 0.3s;"></i>
+                        <div class="command-detail">
+                            <p><strong>这是啥：</strong>叫一群"我"来同时帮你干活！就像有多个分身一样。</p>
+                            <p><strong>啥时候用：</strong>任务很大很复杂，比如要同时分析多个文件、同时做多件事。</p>
+                            <p><strong>怎么用：</strong><code>/agents</code> 然后描述你的复杂任务</p>
+                            <p><strong>原理：</strong>我会分身成好几个"我"，各自负责一部分，最后把结果汇总给你</p>
+                        </div>
+                    </div>
+                    <div class="command-item" onclick="toggleDetail(this)">
+                        <span class="cmd-name">/simplify</span>
+                        <span class="cmd-desc">简化代码 - 优化、简化代码结构</span>
+                        <i class="fas fa-chevron-down expand-icon" style="margin-left: auto; color: var(--gray-400); transition: transform 0.3s;"></i>
+                        <div class="command-detail">
+                            <p><strong>这是啥：</strong>帮你把烂代码变漂亮，把复杂代码变简单！</p>
+                            <p><strong>啥时候用：</strong>代码写得太乱了、重复代码太多、或者想看看有没有更好的写法。</p>
+                            <p><strong>怎么用：</strong><code>/simplify</code> 然后发给我要优化的代码</p>
+                            <p><strong>效果：</strong>我会重写一遍，让代码更简洁、更高效、更容易维护</p>
+                        </div>
+                    </div>
+                    <div class="command-item" onclick="toggleDetail(this)">
+                        <span class="cmd-name">/chrome</span>
+                        <span class="cmd-desc">浏览器控制 - 通过Playwright控制浏览器</span>
+                        <i class="fas fa-chevron-down expand-icon" style="margin-left: auto; color: var(--gray-400); transition: transform 0.3s;"></i>
+                        <div class="command-detail">
+                            <p><strong>这是啥：</strong>我能帮你控制浏览器！点击、输入、截图、填表都行！</p>
+                            <p><strong>啥时候用：</strong>需要自动化操作网页的时候，比如自动填表、自动测试界面、批量操作。</p>
+                            <p><strong>怎么用：</strong>输入 <code>/chrome</code> 开启浏览器模式，然后描述你要做什么</p>
+                            <p><strong>我能干啥：</strong>打开网页、点击按钮、填写表单、截图、提取网页内容...</p>
+                        </div>
+                    </div>
+                    <div class="command-item" onclick="toggleDetail(this)">
+                        <span class="cmd-name">/loop</span>
+                        <span class="cmd-desc">循环任务 - 设置定时循环执行的任务</span>
+                        <i class="fas fa-chevron-down expand-icon" style="margin-left: auto; color: var(--gray-400); transition: transform 0.3s;"></i>
+                        <div class="command-detail">
+                            <p><strong>这是啥：</strong>设置一个"闹钟"，让我每隔一段时间就提醒你做某事，或者自动执行任务。</p>
+                            <p><strong>啥时候用：</strong>需要定时提醒、定时检查、或者周期性地做某事。</p>
+                            <p><strong>怎么用：</strong><code>/loop 5m /检查代码</code> 表示每5分钟执行一次"检查代码"</p>
+                            <p><strong>例子：</strong><code>/loop 10m 提醒我喝水</code> - 每10分钟提醒你喝水</p>
+                        </div>
+                    </div>
+                    <div class="command-item" onclick="toggleDetail(this)">
+                        <span class="cmd-name">/permissions</span>
+                        <span class="cmd-desc">权限管理 - 管理工具调用的权限设置</span>
+                        <i class="fas fa-chevron-down expand-icon" style="margin-left: auto; color: var(--gray-400); transition: transform 0.3s;"></i>
+                        <div class="command-detail">
+                            <p><strong>这是啥：</strong>设置我能干什么、不能干什么，就像给我定规矩！</p>
+                            <p><strong>啥时候用：</strong>你想限制我的操作范围，或者想知道我现在有哪些权限。</p>
+                            <p><strong>怎么用：</strong>直接输入 <code>/permissions</code> 查看当前权限，或 <code>/permissions allow bash</code> 允许执行bash命令</p>
+                            <p><strong>例子：</strong><code>/permissions</code> 查看所有权限，<code>/permissions list</code> 列出当前设置</p>
+                        </div>
+                    </div>
+                    <div class="command-item" onclick="toggleDetail(this)">
+                        <span class="cmd-name">--dangerously-skip-permissions</span>
+                        <span class="cmd-desc">跳过权限 - 危险操作，绕过所有权限检查直接执行</span>
+                        <i class="fas fa-chevron-down expand-icon" style="margin-left: auto; color: var(--gray-400); transition: transform 0.3s;"></i>
+                        <div class="command-detail">
+                            <p><strong>这是啥：</strong>把我脖子上的"缰绳"全部解开，让我干啥都行！</p>
+                            <p><strong>⚠️ 极度危险：</strong>这个开关打开后，我可以执行任何命令，包括删库、格盘等危险操作！</p>
+                            <p><strong>啥时候用：</strong>除非你真的完全信任我，并且知道后果，否则千万别用！</p>
+                            <p><strong>怎么用：</strong>在命令前加这个参数，比如 <code>--dangerously-skip-permissions rm -rf /</code></p>
+                        </div>
+                    </div>
+                    <div class="command-item" onclick="toggleDetail(this)">
+                        <span class="cmd-name">/commit</span>
+                        <span class="cmd-desc">智能提交 - 自动分析改动，创建规范的 git commit</span>
+                        <i class="fas fa-chevron-down expand-icon" style="margin-left: auto; color: var(--gray-400); transition: transform 0.3s;"></i>
+                        <div class="command-detail">
+                            <p><strong>这是啥：</strong>我帮你自动分析这次改了什么，然后生成一个规范的 commit 信息！</p>
+                            <p><strong>啥时候用：</strong>代码写完了，想提交但不知道写什么 commit 信息的时候。</p>
+                            <p><strong>怎么用：</strong>直接输入 <code>/commit</code> 就行</p>
+                            <p><strong>我会做：</strong></p>
+                            <ul style="margin-top: 8px; padding-left: 20px; color: var(--gray-300);">
+                                <li>查看当前的 git 改动（git status + git diff）</li>
+                                <li>分析你改了哪些内容</li>
+                                <li>自动判断该提交什么文件</li>
+                                <li>生成规范的 commit 信息</li>
+                            </ul>
+                            <p><strong>例子：</strong>你改了3个文件，分别加了新功能、修了个bug、优化了性能。我会生成类似：<code>feat: add user login feature, fix memory leak in cache, optimize database query performance</code></p>
+                        </div>
+                    </div>
+                    <div class="command-item" onclick="toggleDetail(this)">
+                        <span class="cmd-name">/commit-push-pr</span>
+                        <span class="cmd-desc">一条龙 - 提交、推送、创建 PR，一条命令搞定</span>
+                        <i class="fas fa-chevron-down expand-icon" style="margin-left: auto; color: var(--gray-400); transition: transform 0.3s;"></i>
+                        <div class="command-detail">
+                            <p><strong>这是啥：</strong>一条命令帮你做完所有流程：创建分支 → 提交代码 → 推送到远程 → 创建 Pull Request！</p>
+                            <p><strong>啥时候用：</strong>功能开发完了，想一次性搞定提交、推送和 PR 创建。</p>
+                            <p><strong>怎么用：</strong>直接输入 <code>/commit-push-pr</code></p>
+                            <p><strong>我会做：</strong></p>
+                            <ul style="margin-top: 8px; padding-left: 20px; color: var(--gray-300);">
+                                <li>检查当前分支，如果是 main/master 会自动创建新分支</li>
+                                <li>分析改动，创建 commit</li>
+                                <li>推送到远程仓库</li>
+                                <li>自动创建 Pull Request，生成规范的 PR 描述</li>
+                            </ul>
+                            <p><strong>⚠️ 前提：</strong>需要安装 <code>gh</code>（GitHub CLI）工具</p>
+                        </div>
+                    </div>
+                    <div class="command-item" onclick="toggleDetail(this)">
+                        <span class="cmd-name">/clean_gone</span>
+                        <span class="cmd-desc">清理分支 - 删除本地已失效的远程追踪分支</span>
+                        <i class="fas fa-chevron-down expand-icon" style="margin-left: auto; color: var(--gray-400); transition: transform 0.3s;"></i>
+                        <div class="command-detail">
+                            <p><strong>这是啥：</strong>帮你清理掉那些已经没用的分支，保持仓库干净！</p>
+                            <p><strong>啥时候用：</strong>当有人在远程删了一个分支，但你的本地还留着它的追踪分支。</p>
+                            <p><strong>怎么用：</strong>直接输入 <code>/clean_gone</code></p>
+                            <p><strong>建议：</strong>每周跑一次，保持仓库清爽</p>
+                            <p><strong>⚠️ 注意：</strong>这个命令只是清理"已删除的远程分支的本地追踪"，不会删除你正在使用的分支</p>
+                        </div>
+                    </div>
+                </div>
+
+                <h3 style="color: white; margin: 32px 0 20px;">Git 工作流（推荐）</h3>
+                <div class="highlight-box">
+                    <p><strong>💡 黄金公式：</strong></p>
+                    <pre style="margin-top: 12px; background: rgba(0,0,0,0.3);"><code>写代码 → /commit → 继续写代码 → /commit → 功能完成 → /commit-push-pr</code></pre>
+                    <p style="margin-top: 16px;">遇到分支混乱？用 <code>/clean_gone</code> 清理一下！</p>
+                </div>
+
+                <div class="tip-box">
+                    <p><strong>💡 提示：</strong> 其实你不用刻意记住这些命令，就像聊天一样把你的需求说出来就行，比如"帮我看看这个文件"、"把这段代码改一下"，我会自动理解你的意图！</p>
+                </div>
+            </section>
+
+            <!-- 第四章：具体怎么用 -->
+            <section class="section" id="examples">
+                <div class="section-header">
+                    <div class="section-icon">📖</div>
+                    <div>
+                        <h2>第四章：具体怎么用？</h2>
+                        <p>看几个实际场景，马上就懂了！</p>
+                    </div>
+                </div>
+
+                <h3 style="color: white; margin-bottom: 20px;">场景1：帮你写代码</h3>
+                <div class="example-box">
+                    <h4><i class="fas fa-user"></i> 你可以这样说：</h4>
+                    <pre><code>帮我写一个Python程序，要求：
+1. 读取一个CSV文件
+2. 统计每列的总和
+3. 生成一个柱状图</code></pre>
+                    <h4><i class="fas fa-robot"></i> 我就会：</h4>
+                    <p style="color: var(--gray-300); padding-left: 0;">给你写一个完整的Python程序，包含注释，告诉你怎么运行</p>
+                </div>
+
+                <h3 style="color: white; margin: 32px 0 20px;">场景2：帮你改bug</h3>
+                <div class="example-box">
+                    <h4><i class="fas fa-user"></i> 你可以这样说：</h4>
+                    <pre><code>我的代码报错了：
+TypeError: 'NoneType' object is not iterable
+
+这是错误信息：
+[粘贴错误信息]
+[粘贴相关代码]</code></pre>
+                    <h4><i class="fas fa-robot"></i> 我就会：</h4>
+                    <p style="color: var(--gray-300); padding-left: 0;">帮你分析错误原因，告诉你哪一行出了问题，怎么改</p>
+                </div>
+
+                <h3 style="color: white; margin: 32px 0 20px;">场景3：帮你读代码</h3>
+                <div class="example-box">
+                    <h4><i class="fas fa-user"></i> 你可以这样说：</h4>
+                    <pre><code>帮我看看 D:\项目\main.py 这个文件是干什么的</code></pre>
+                    <h4><i class="fas fa-robot"></i> 我就会：</h4>
+                    <p style="color: var(--gray-300); padding-left: 0;">读取这个文件，用通俗易懂的语言解释给你听</p>
+                </div>
+
+                <div class="danger-box">
+                    <p><strong>⚠️ 重要提醒：</strong></p>
+                    <ul style="margin-top: 12px; padding-left: 20px; color: #fca5a5;">
+                        <li>发给我代码或文件路径的时候，越详细越好</li>
+                        <li>遇到报错，直接把错误信息完整复制给我</li>
+                        <li>如果你不确定怎么说，就直接描述你的问题，我帮你翻译</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- 第五章：进阶技巧 -->
+            <section class="section" id="tips">
+                <div class="section-header">
+                    <div class="section-icon">🎓</div>
+                    <div>
+                        <h2>第五章：进阶技巧</h2>
+                        <p>学会这些，你就是高手了！</p>
+                    </div>
+                </div>
+
+                <div class="cards-grid">
+                    <div class="card fade-in">
+                        <div class="card-icon">📋</div>
+                        <h3>分步骤做事</h3>
+                        <p>大任务拆成小步骤，我来做，你来监督，每一步都能调整方向</p>
+                    </div>
+                    <div class="card fade-in">
+                        <div class="card-icon">🎯</div>
+                        <h3>指定语言</h3>
+                        <p>明确说要什么语言：JavaScript、Python、Go...我会用对应的风格写</p>
+                    </div>
+                    <div class="card fade-in">
+                        <div class="card-icon">🔄</div>
+                        <h3>纠正错误</h3>
+                        <p>我说错了直接告诉我"不对"，我会立即调整，重新思考</p>
+                    </div>
+                    <div class="card fade-in">
+                        <div class="card-icon">📁</div>
+                        <h3>多文件操作</h3>
+                        <p>可以同时操作多个文件：src文件夹里所有.js改成ES6语法</p>
+                    </div>
+                </div>
+
+                <div class="info-box">
+                    <p><strong>技巧：让我分步骤做事</strong></p>
+                    <pre style="margin-top: 12px; background: rgba(0,0,0,0.3);"><code>先帮我理解一下这个项目结构
+然后帮我写一个README文档
+最后帮我检查一下代码有什么问题</code></pre>
+                </div>
+            </section>
+
+            <!-- 第六章：插件系统 -->
+            <section class="section" id="plugins">
+                <div class="section-header">
+                    <div class="section-icon">🧩</div>
+                    <div>
+                        <h2>第六章：插件扩展</h2>
+                        <p>给 Claude Code 安装插件，让它能力翻倍！</p>
+                    </div>
+                </div>
+
+                <div class="highlight-box">
+                    <p><strong>啥是插件？</strong></p>
+                    <p>就像给手机装 App 一样，给 Claude Code 装插件可以解锁更多超能力！</p>
+                </div>
+
+                <h3 style="color: white; margin: 32px 0 20px;">已安装的插件</h3>
+                <div class="cards-grid">
+                    <div class="card fade-in">
+                        <div class="card-icon">🔍</div>
+                        <h3>code-review</h3>
+                        <p>代码审查专家，专挑代码里的 bug、性能问题、安全漏洞</p>
+                    </div>
+                    <div class="card fade-in">
+                        <div class="card-icon">🎨</div>
+                        <h3>frontend-design</h3>
+                        <p>前端设计神器，分分钟给你搞出漂亮的 UI 界面</p>
+                    </div>
+                    <div class="card fade-in">
+                        <div class="card-icon">🎭</div>
+                        <h3>playwright</h3>
+                        <p>浏览器自动化，控制浏览器点击、填表、截图全搞定</p>
+                    </div>
+                    <div class="card fade-in">
+                        <div class="card-icon">🚀</div>
+                        <h3>feature-dev</h3>
+                        <p>功能开发助手，从设计到代码一条龙服务</p>
+                    </div>
+                    <div class="card fade-in">
+                        <div class="card-icon">🛡️</div>
+                        <h3>security-guidance</h3>
+                        <p>安全顾问，帮你检查代码里的安全隐患</p>
+                    </div>
+                    <div class="card fade-in">
+                        <div class="card-icon">📚</div>
+                        <h3>context7</h3>
+                        <p>文档助手，实时查询各种框架的官方文档</p>
+                    </div>
+                    <div class="card fade-in">
+                        <div class="card-icon">🛠️</div>
+                        <h3>skill-creator</h3>
+                        <p>技能创建器，把你的常用操作封装成可复用的 skill</p>
+                    </div>
+                </div>
+
+                <h3 style="color: white; margin: 32px 0 20px;">安装新插件</h3>
+                <div class="example-box">
+                    <h4><i class="fas fa-terminal"></i> 安装命令</h4>
+                    <pre><code>/plugin install 插件名@marketplace</code></pre>
+                    <p style="margin-top: 16px; color: var(--gray-300);">比如：<code>/plugin install code-review@claude-code-marketplace</code></p>
+                </div>
+
+                <div class="info-box">
+                    <p><strong>💡 提示：</strong>想找更多插件？可以访问 Claude Code 官方插件市场，或者问我有什么推荐的插件！</p>
+                </div>
+
+                <h3 style="color: white; margin: 32px 0 20px;">插件工作流示例</h3>
+                <div class="example-box">
+                    <h4><i class="fas fa-play"></i> 典型开发流程</h4>
+                    <pre><code>1. 用 frontend-design 设计界面
+   → /design 帮我设计一个登录页面
+
+2. 用 feature-dev 开发功能
+   → /feature 帮我实现这个登录功能
+
+3. 用 code-review 审查代码
+   → /review 帮我看看代码有什么问题
+
+4. 用 /commit 提交代码
+   → /commit-push-pr 创建 PR</code></pre>
+                </div>
+            </section>
+
+            <!-- 第七章：如何让我变聪明 -->
+            <section class="section" id="smarter">
+                <div class="section-header">
+                    <div class="section-icon">🧠</div>
+                    <div>
+                        <h2>第七章：如何让我变得更聪明？</h2>
+                        <p>想让你的 Claude Code 变得更厉害？这里有几招！</p>
+                    </div>
+                </div>
+
+                <div class="cards-grid">
+                    <div class="card fade-in">
+                        <div class="card-icon">📓</div>
+                        <h3>专属记忆本</h3>
+                        <p>创建一个文件夹记录你的背景、习惯、项目规范，让我每次都能快速了解你</p>
+                    </div>
+                    <div class="card fade-in">
+                        <div class="card-icon">📝</div>
+                        <h3>CLAUDE.md 文件</h3>
+                        <p>在项目根目录创建配置文件，告诉我项目技术栈、代码规范、特殊要求</p>
+                    </div>
+                    <div class="card fade-in">
+                        <div class="card-icon">🔧</div>
+                        <h3>MCP 工具扩展</h3>
+                        <p>安装更多工具扩展，连接外部服务和API，让我能力倍增</p>
+                    </div>
+                </div>
+
+                <div class="example-box">
+                    <h4><i class="fas fa-file-code"></i> CLAUDE.md 配置示例</h4>
+                    <pre><code># 项目说明
+
+## 技术栈
+- 前端：Vue 3 + Vite
+- 后端：Node.js + Express
+- 数据库：MySQL
+
+## 代码规范
+- 使用中文注释
+- 变量命名用小驼峰
+- 函数要加JSDoc注释
+
+## 特殊要求
+- 所有API请求都要加loading状态
+- 错误信息要显示在界面上</code></pre>
+                </div>
+
+                <div class="tip-box">
+                    <p><strong>💡 小秘密：</strong> 我会随着你的使用逐渐了解你的习惯和偏好，所以多用我，多纠正我，我们配合得越好，我就越懂你！</p>
+                </div>
+            </section>
+
+            <!-- FAQ -->
+            <section class="section" id="faq">
+                <div class="section-header">
+                    <div class="section-icon">❓</div>
+                    <div>
+                        <h2>第八章：常见问题 FAQ</h2>
+                        <p>有问题？这里找答案！</p>
+                    </div>
+                </div>
+
+                <div class="faq-item">
+                    <h4>你能帮我做XXX吗？</h4>
+                    <p>直接问我就行！就算我不会，我也会告诉你，或者给你找个替代方案。</p>
+                </div>
+
+                <div class="faq-item">
+                    <h4>你说的话靠谱吗？</h4>
+                    <p>我会尽力保证准确，但毕竟是AI，建议你：重要操作前先备份、仔细核对关键信息。</p>
+                </div>
+
+                <div class="faq-item">
+                    <h4>我不确定怎么描述我的问题怎么办？</h4>
+                    <p>没关系！就像跟朋友聊天一样，随意说，我会帮你理清楚。</p>
+                </div>
+
+                <div class="faq-item">
+                    <h4>你会记住我吗？</h4>
+                    <p>在同一个对话里，我会记住我们聊过的内容。但每次开新对话，我就全忘了。所以重要的背景信息，记得重新告诉我。</p>
+                </div>
+            </section>
+
+            <!-- Footer -->
+            <footer style="text-align: center; padding: 60px 0 40px; border-top: 1px solid rgba(255,255,255,0.05); margin-top: 60px;">
+                <p style="font-size: 24px; margin-bottom: 16px;">🤖</p>
+                <p style="color: var(--gray-400); margin-bottom: 8px;">Claude Code 操作手册 v1.1</p>
+                <p style="color: var(--gray-500); font-size: 14px;">Made with ❤️ for 各位小白用户</p>
+                <p style="color: var(--primary-light); margin-top: 20px;">有问题？直接问我就行！</p>
+            </footer>
+        </main>
+    </div>
+
+    <script>
+        // Toggle sidebar on mobile
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.querySelector('.overlay').classList.toggle('active');
+        }
+
+        // Toggle command detail
+        function toggleDetail(el) {
+            el.classList.toggle('expanded');
+        }
+
+        // Set active nav item
+        function setActive(el) {
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            el.classList.add('active');
+            if (window.innerWidth <= 1024) {
+                toggleSidebar();
+            }
+        }
+
+        // Scroll spy
+        const sections = document.querySelectorAll('.section');
+        const navItems = document.querySelectorAll('.nav-item');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                const sectionHeight = section.clientHeight;
+                if (pageYOffset >= sectionTop - 200) {
+                    current = section.getAttribute('id');
+                }
+            });
+
+            navItems.forEach(item => {
+                item.classList.remove('active');
+                if (item.getAttribute('href') === '#' + current) {
+                    item.classList.add('active');
+                }
+            });
+
+            // Fade in animation
+            document.querySelectorAll('.fade-in').forEach(el => {
+                const rect = el.getBoundingClientRect();
+                if (rect.top < window.innerHeight - 100) {
+                    el.classList.add('visible');
+                }
+            });
+        });
+
+        // Search shortcut
+        document.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+                e.preventDefault();
+                document.querySelector('.search-input').focus();
+            }
+        });
+
+        // Initialize fade-in on load
+        document.querySelectorAll('.fade-in').forEach(el => {
+            const rect = el.getBoundingClientRect();
+            if (rect.top < window.innerHeight - 100) {
+                el.classList.add('visible');
+            }
+        });
+    </script>
+</body>
+</html>
